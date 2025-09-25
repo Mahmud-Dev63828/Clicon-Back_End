@@ -187,4 +187,25 @@ exports.priceFilterProducts = asyncHandaler(async (req, res) => {
   apiResponse.sendSuccess(res, 200, "Products fetched successfully", products);
 });
 // product pagination
-exports.productPagination = asyncHandaler(async (req, res) => {});
+exports.productspagination = asyncHandaler(async (req, res) => {
+  const { page, item } = req.query;
+  let skipamount = (page - 1) * item;
+  const totalitems = await productModel.countDocuments();
+  const tatalPage = Math.ceil(totalitems / item);
+  const products = await productModel
+    .find()
+    .skip(skipamount)
+    .limit(item)
+    .populate({
+      path: "category",
+      select: "-subCategory -createdAt -updatedAt -__v",
+    })
+    .populate({ path: "subCategory" })
+    .populate({ path: "brand" });
+  if (!products) throw new customError(404, "No products found");
+  apiResponse.sendSuccess(res, 200, "Products fetched successfully", {
+    products,
+    totalitems,
+    tatalPage,
+  });
+});
